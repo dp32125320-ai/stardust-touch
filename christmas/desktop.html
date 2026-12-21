@@ -569,6 +569,27 @@ body.sealed #notice:not(:empty){z-index:110;background:#180e24f5;padding:18px;bo
 }
 </style></head>
 <body class="playingIntro sealed">
+<script>
+// 慢网时信封会早于三维场景出现。记住首次点击，加载完毕后交给原有拆信逻辑。
+window.takeFirstSealTap = (() => {
+  let pending = false, hintText;
+  function remember(e) {
+    if (!e.target.closest?.('#mailSeal')) return;
+    pending = true;
+    const hint = document.getElementById('mailHint');
+    if (hint && hintText === undefined) {
+      hintText = hint.textContent;
+      hint.textContent = '正在准备星空…';
+    }
+  }
+  document.addEventListener('click', remember, true);
+  return () => {
+    document.removeEventListener('click', remember, true);
+    if (hintText !== undefined) document.getElementById('mailHint').textContent = hintText;
+    return pending;
+  };
+})();
+</script>
 <div id="mailSky" role="region" aria-label="给老大的圣诞来信">
   <canvas id="mailStars" aria-hidden="true"></canvas><div id="mailHalo"></div>
   <div id="mailPaper">
@@ -1434,6 +1455,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
 const manifestNode=document.getElementById('photoManifest');
 const photoManifest=JSON.parse(manifestNode.textContent||'{}');
 manifestNode.textContent='__TREE_PHOTOS_JSON__';
+const firstSealTap=window.takeFirstSealTap();
 const cleanPage=document.documentElement.cloneNode(true);
 cleanPage.querySelector('#bundleHands')?.remove();
 manifestNode.textContent='{}';
@@ -1461,6 +1483,7 @@ seal.addEventListener('click',()=>{
     enterGalaxy()
   },matchMedia('(prefers-reduced-motion: reduce)').matches?230:1440)
 },{once:true});
+if(firstSealTap) seal.click();
 // 单次绘制星尘，无持续的 WebGL 渲染或视频请求。
 function paintNight(){
   if(opened)return;
